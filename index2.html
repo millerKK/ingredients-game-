@@ -91,6 +91,26 @@
     font-size: 1.1em;
     color: #333;
   }
+
+  .ingredient[title] {
+    position: relative;
+  }
+
+  .ingredient[title]:hover::after {
+    content: attr(title);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    color: #333;
+    padding: 5px 10px;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    white-space: nowrap;
+    font-size: 0.9em;
+    z-index: 10;
+  }
 </style>
 </head>
 <body>
@@ -237,6 +257,13 @@ document.getElementById("instructions").textContent = `Select ingredients, in or
 
 console.log("Player 1's dish:", playerSelections.p1);
 console.log("Player 2's dish:", playerSelections.p2);
+</script>
+<script>
+  // Add hover tips to each ingredient
+  document.querySelectorAll('.ingredient').forEach(ingredient => {
+    const name = ingredient.dataset.name;
+    ingredient.setAttribute('title', `${name}`);
+  });
 </script>
 </body>
 </html>
