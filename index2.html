@@ -111,6 +111,39 @@
     font-size: 0.9em;
     z-index: 10;
   }
+
+  #timer {
+    font-size: 1.5em;
+    color: #d9534f;
+    margin-top: 20px;
+    font-weight: bold;
+  }
+
+  .new-round-btn {
+    margin-top: 20px;
+    padding: 10px 20px;
+    font-size: 1.2em;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .new-round-btn:hover {
+    background-color: #0056b3;
+  }
+
+  #scoring-details {
+    margin-top: 20px;
+    padding: 10px;
+    background-color: #fff8e7;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    text-align: left;
+    font-size: 1em;
+  }
 </style>
 </head>
 <body>
@@ -129,6 +162,16 @@
       <div class="ingredient" data-name="meat">🍖</div>
       <div class="ingredient" data-name="dough">🍪</div>
       <div class="ingredient" data-name="sauce">🥫</div>
+      <div class="ingredient" data-name="onion">🧅</div>
+      <div class="ingredient" data-name="pepper">🌶️</div>
+      <div class="ingredient" data-name="mushroom">🍄</div>
+      <div class="ingredient" data-name="egg">🥚</div>
+      <div class="ingredient" data-name="fish">🐟</div>
+      <div class="ingredient" data-name="carrot">🥕</div>
+      <div class="ingredient" data-name="potato">🥔</div>
+      <div class="ingredient" data-name="broccoli">🥦</div>
+      <div class="ingredient" data-name="chicken">🍗</div>
+      <div class="ingredient" data-name="shrimp">🍤</div>
     </div>
     <button class="cook-btn">Cook 🍳</button>
     <div class="dish-result"></div>
@@ -144,6 +187,16 @@
       <div class="ingredient" data-name="meat">🍖</div>
       <div class="ingredient" data-name="dough">🍪</div>
       <div class="ingredient" data-name="sauce">🥫</div>
+      <div class="ingredient" data-name="onion">🧅</div>
+      <div class="ingredient" data-name="pepper">🌶️</div>
+      <div class="ingredient" data-name="mushroom">🍄</div>
+      <div class="ingredient" data-name="egg">🥚</div>
+      <div class="ingredient" data-name="fish">🐟</div>
+      <div class="ingredient" data-name="carrot">🥕</div>
+      <div class="ingredient" data-name="potato">🥔</div>
+      <div class="ingredient" data-name="broccoli">🥦</div>
+      <div class="ingredient" data-name="chicken">🍗</div>
+      <div class="ingredient" data-name="shrimp">🍤</div>
     </div>
     <button class="cook-btn">Cook 🍳</button>
     <div class="dish-result"></div>
@@ -158,12 +211,21 @@
   <p id="player2-dish"></p>
 </div>
 
+<div id="timer">Time Left: <span id="time-left">60</span> seconds</div>
+
+<button class="new-round-btn" id="new-round-btn">Start New Round</button>
+
 <script>
 const recipes = {
   "burger": ["bread", "meat", "cheese", "lettuce"],
   "pizza": ["dough", "cheese", "sauce"],
   "sandwich": ["bread", "tomato", "lettuce"],
-  "pasta": ["sauce", "cheese", "tomato"]
+  "pasta": ["sauce", "cheese", "tomato"],
+  "omelette": ["egg", "cheese", "onion"],
+  "fish tacos": ["fish", "lettuce", "sauce", "pepper"],
+  "stuffed mushrooms": ["mushroom", "cheese", "onion"],
+  "spicy stew": ["meat", "onion", "pepper", "sauce"],
+  "seafood platter": ["fish", "egg", "lettuce", "tomato"]
 };
 
 let scores = { p1: 0, p2: 0 };
@@ -230,11 +292,37 @@ function compareResults() {
   document.querySelectorAll('.ingredient').forEach(i => i.classList.remove('selected'));
 }
 
+function calculateIngredientPoints(selection) {
+  const ingredientPoints = {
+    "bread": 2,
+    "cheese": 3,
+    "tomato": 2,
+    "lettuce": 1,
+    "meat": 5,
+    "dough": 4,
+    "sauce": 2,
+    "onion": 2,
+    "pepper": 3,
+    "mushroom": 3,
+    "egg": 4,
+    "fish": 5,
+    "carrot": 2,
+    "potato": 3,
+    "broccoli": 2,
+    "chicken": 5,
+    "shrimp": 6
+  };
+
+  return selection.reduce((total, ingredient) => total + (ingredientPoints[ingredient] || 0), 0);
+}
+
 function getPoints(selection) {
   for (let r in recipes) {
-    if (arraysEqual(recipes[r], selection)) return 10;
+    if (arraysEqual(recipes[r], selection)) {
+      return 10 + calculateIngredientPoints(selection); // Base points + ingredient points
+    }
   }
-  return 0;
+  return calculateIngredientPoints(selection); // Only ingredient points if no recipe matched
 }
 
 function arraysEqual(a, b) {
@@ -257,6 +345,70 @@ document.getElementById("instructions").textContent = `Select ingredients, in or
 
 console.log("Player 1's dish:", playerSelections.p1);
 console.log("Player 2's dish:", playerSelections.p2);
+
+let timeLeft = 60;
+const timerElement = document.getElementById('time-left');
+
+let timerInterval = setInterval(() => {
+  timeLeft--;
+  timerElement.textContent = timeLeft;
+
+  if (timeLeft <= 0) {
+    clearInterval(timerInterval);
+    document.getElementById('results').textContent = "⏰ Time's up!";
+    document.querySelectorAll('.cook-btn').forEach(btn => btn.disabled = true);
+  }
+}, 1000);
+
+function startNewRound() {
+    // Reset player selections and ready states
+    playerSelections = { p1: [], p2: [] };
+    ready = { p1: false, p2: false };
+
+    // Clear selected ingredients
+    document.querySelectorAll('.ingredient').forEach(ingredient => {
+      ingredient.classList.remove('selected');
+    });
+
+    // Assign new random dishes to players
+    const player1Dish = getRandomDish();
+    const player2Dish = getRandomDish();
+    playerSelections.p1 = recipes[player1Dish];
+    playerSelections.p2 = recipes[player2Dish];
+
+    // Update instructions with new dishes
+    document.getElementById("instructions").textContent = `Select ingredients, in order, to create the perfect dish! Player 1: ${player1Dish}. Player 2: ${player2Dish}. Match the recipe to win points.`;
+
+    // Reset results display
+    document.getElementById('results').textContent = "";
+
+    // Enable cook buttons
+    document.querySelectorAll('.cook-btn').forEach(btn => btn.disabled = false);
+
+    // Reduce timer duration for subsequent rounds
+    timeLeft = Math.max(30, timeLeft - 10); // Minimum timer is 30 seconds
+    timerElement.textContent = timeLeft;
+    clearInterval(timerInterval);
+    startTimer();
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerElement.textContent = timeLeft;
+
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        document.getElementById('results').textContent = "⏰ Time's up!";
+        document.querySelectorAll('.cook-btn').forEach(btn => btn.disabled = true);
+      }
+    }, 1000);
+  }
+
+  // Add a button to start a new round
+  const newRoundButton = document.getElementById('new-round-btn');
+
+  newRoundButton.addEventListener('click', startNewRound);
 </script>
 <script>
   // Add hover tips to each ingredient
@@ -264,6 +416,64 @@ console.log("Player 2's dish:", playerSelections.p2);
     const name = ingredient.dataset.name;
     ingredient.setAttribute('title', `${name}`);
   });
+</script>
+<script>
+  function displayScoringDetails() {
+    const scoringDetails = document.createElement('div');
+    scoringDetails.id = 'scoring-details';
+    scoringDetails.innerHTML = `
+      <h3>Scoring Details</h3>
+      <p>✅ Successfully matched a recipe: <b>+10 points</b></p>
+      <p>❌ Failed to match a recipe: <b>0 points</b></p>
+      <p>⏰ Time's up without cooking: <b>0 points</b></p>
+    `;
+    scoringDetails.style.marginTop = "20px";
+    scoringDetails.style.padding = "10px";
+    scoringDetails.style.backgroundColor = "#fff8e7";
+    scoringDetails.style.border = "1px solid #ccc";
+    scoringDetails.style.borderRadius = "10px";
+    scoringDetails.style.boxShadow = "0 2px 4px rgba(0, 0, 0, 0.2)";
+    scoringDetails.style.textAlign = "left";
+    scoringDetails.style.fontSize = "1em";
+
+    document.body.appendChild(scoringDetails);
+  }
+
+  // Call the function to display scoring details when the page loads
+  displayScoringDetails();
+</script>
+<script>
+  function displayIngredientPoints() {
+    const ingredientPoints = {
+      "bread": 2,
+      "cheese": 3,
+      "tomato": 2,
+      "lettuce": 1,
+      "meat": 5,
+      "dough": 4,
+      "sauce": 2,
+      "onion": 2,
+      "pepper": 3,
+      "mushroom": 3,
+      "egg": 4,
+      "fish": 5,
+      "carrot": 2,
+      "potato": 3,
+      "broccoli": 2,
+      "chicken": 5,
+      "shrimp": 6
+    };
+
+    document.querySelectorAll('.ingredient').forEach(ingredient => {
+      const name = ingredient.dataset.name;
+      if (ingredientPoints[name]) {
+        ingredient.setAttribute('title', `${name} - ${ingredientPoints[name]} points`);
+      }
+    });
+  }
+
+  // Call the function to display ingredient points
+  displayIngredientPoints();
 </script>
 </body>
 </html>
